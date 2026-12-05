@@ -11,14 +11,17 @@ The roadmap is intentionally staged. Later phases do not become V1 requirements 
 - [ ] Confirm remaining discovery questions
 - [ ] Review and approve the V1 blueprint
 
-## Phase 1 — Local application skeleton
+## Phase 1 — Local application skeleton (in progress)
 
-Starts only after the V1 blueprint and stack are approved.
+The first implementation slice is underway. The V1 blueprint remains subject to explicit user approval; this implementation does not silently lock the full product scope.
 
-- Establish the app shell and local development workflow.
-- Add navigation and the minimal-premium design system.
-- Add persistence and basic project CRUD.
-- Add automated checks and a repeatable test command.
+- [x] Establish the Vite + React + TypeScript app shell.
+- [x] Add responsive navigation and the minimal-premium design foundation.
+- [x] Add project creation with browser-local persistence.
+- [x] Add Build Control with blocking/deferred issue triage and a correction queue.
+- [x] Add TypeScript checks, unit tests and a GitHub Actions workflow.
+- [ ] Verify the latest CI run and install/start the app on the target Linux machine.
+- [ ] Complete project editing, archiving and task CRUD.
 
 ## Phase 2 — Project control
 
