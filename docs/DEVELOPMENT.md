@@ -1,0 +1,33 @@
+# Linux Development Guide
+
+## Requirements
+
+- Linux distribution with a current browser.
+- Node.js 20 or newer.
+- npm.
+
+## Start the development server
+
+```bash
+git clone https://github.com/testjust019-xd/FINISHIT.git
+cd FINISHIT
+npm install
+npm run dev
+```
+
+Vite binds to 127.0.0.1 by default. Open the localhost address printed in the terminal.
+
+## Verify changes
+
+```bash
+npm run typecheck
+npm run build
+```
+
+## Current implementation boundary
+
+The first interface milestone includes responsive navigation, an overview screen, project creation and local browser persistence. Calendar, reminders, agent execution, AI conversations, focus sessions and analytics are currently planned screens, not implemented features.
+
+Project records currently use browser localStorage. This is suitable only for the first UI milestone; it is not the final database, a secure vault, or a backup system. Do not store API keys or sensitive credentials there.
+
+Keep the dev server bound to loopback. Do not change it to listen on all network interfaces unless a later, reviewed requirement calls for it.
