@@ -25,11 +25,18 @@ function isMilestone(value: unknown): boolean {
     && /^\d{4}-\d{2}-\d{2}$/.test(value.dueDate as string);
 }
 
+function isReport(value: unknown): boolean {
+  return isObject(value) && hasStrings(value, ["id", "title", "createdAt"]) && typeof value.done === "boolean"
+    && ["idea", "minor", "blocker"].includes(value.kind as string);
+}
+
 function isProject(value: unknown): boolean {
   return isObject(value) && hasStrings(value, ["id", "name", "description", "status", "createdAt"])
     && isOptional(value.archived, (archived) => typeof archived === "boolean")
     && isOptional(value.tasks, (tasks) => Array.isArray(tasks) && tasks.every(isTask))
-    && isOptional(value.milestones, (milestones) => Array.isArray(milestones) && milestones.every(isMilestone));
+    && isOptional(value.milestones, (milestones) => Array.isArray(milestones) && milestones.every(isMilestone))
+    && ["notes", "plan", "lockedAt", "publishedAt"].every((key) => isOptional(value[key], (text) => typeof text === "string"))
+    && isOptional(value.reports, (reports) => Array.isArray(reports) && reports.every(isReport));
 }
 
 function isIssue(value: unknown): boolean {

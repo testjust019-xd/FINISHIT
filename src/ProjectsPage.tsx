@@ -2,10 +2,12 @@ import { useMemo, useState, type FormEvent } from "react";
 import { Archive, Check, Pencil, Plus, RotateCcw, Trash2, X } from "lucide-react";
 import { getDueState, getTaskProgress, isTaskBlocked, type Milestone, type ProjectTask, type TaskPriority } from "./projectTasks";
 import Milestones from "./Milestones";
+import V1Panel from "./V1Panel";
+import type { Report } from "./v1";
 import "./project-tasks.css";
 
 export type { ProjectTask } from "./projectTasks";
-export type ManagedProject = { id: string; name: string; description: string; status: string; createdAt: string; archived?: boolean; tasks?: ProjectTask[]; milestones?: Milestone[] };
+export type ManagedProject = { id: string; name: string; description: string; status: string; createdAt: string; archived?: boolean; tasks?: ProjectTask[]; milestones?: Milestone[]; notes?: string; plan?: string; lockedAt?: string; publishedAt?: string; reports?: Report[] };
 
 export default function ProjectsPage({ projects, onChange, onCreate }: { projects: ManagedProject[]; onChange: (next: ManagedProject[]) => void; onCreate: () => void }) {
   const [query, setQuery] = useState("");
@@ -30,7 +32,7 @@ export default function ProjectsPage({ projects, onChange, onCreate }: { project
   }
   function addTask(event: FormEvent) {
     event.preventDefault();
-    if (!selected || !taskTitle.trim()) return;
+    if (!selected || selected.lockedAt || !taskTitle.trim()) return;
     const task: ProjectTask = {
       id: crypto.randomUUID(),
       title: taskTitle.trim(),
@@ -61,7 +63,7 @@ export default function ProjectsPage({ projects, onChange, onCreate }: { project
     onChange(projects.map((project) => project.id === selected.id ? { ...project, tasks: (project.tasks ?? []).map((item) => item.id === taskId ? { ...item, done: !item.done } : item) } : project));
   }
   function deleteTask(taskId: string) {
-    if (!selected) return;
+    if (!selected || selected.lockedAt) return;
     onChange(projects.map((project) => project.id === selected.id ? { ...project, tasks: (project.tasks ?? []).filter((task) => task.id !== taskId).map((task) => task.dependsOnTaskId === taskId ? { ...task, dependsOnTaskId: undefined } : task) } : project));
   }
   function archiveProject() {
@@ -85,9 +87,10 @@ export default function ProjectsPage({ projects, onChange, onCreate }: { project
     })}</div> : <div className="panel"><div className="empty-state"><b>{query ? "No matching projects" : showArchived ? "No archived projects" : "No projects yet"}</b><p>{query ? "Try another search." : "Create a project to start organising your work."}</p>{!showArchived && <button className="text-button" onClick={onCreate}>Create a project <Plus size={14}/></button>}</div></div>}
     {selected && <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedId(null); }}><div className="modal project-detail-modal"><div className="modal-heading"><div><div className="eyebrow">PROJECT WORKSPACE</div><h2>{selected.name}</h2></div><button className="icon-button" onClick={() => setSelectedId(null)} aria-label="Close"><X size={18}/></button></div>
       {editing ? <form onSubmit={saveProject}><label>Project name<input required maxLength={80} value={editName} onChange={(event) => setEditName(event.target.value)}/></label><label>Description<textarea rows={3} maxLength={240} value={editDescription} onChange={(event) => setEditDescription(event.target.value)}/></label><div className="modal-actions"><button type="button" className="secondary-button" onClick={() => setEditing(false)}>Cancel</button><button className="primary-button">Save changes</button></div></form> : <><p className="project-detail-description">{selected.description || "No description yet."}</p><div className="project-detail-actions"><button className="secondary-button" onClick={() => { setEditName(selected.name); setEditDescription(selected.description); setEditing(true); }}><Pencil size={13}/> Edit</button><button className="secondary-button" onClick={archiveProject}>{selected.archived ? <RotateCcw size={13}/> : <Archive size={13}/>} {selected.archived ? "Restore" : "Archive"}</button><button className="secondary-button danger-action" onClick={removeProject}><Trash2 size={13}/> Delete</button></div>
+        <V1Panel key={"v1" + selected.id} project={selected} onChange={(next) => onChange(projects.map((project) => project.id === next.id ? next : project))}/>
         <Milestones key={selected.id} milestones={selected.milestones ?? []} onChange={(milestones) => onChange(projects.map((project) => project.id === selected.id ? { ...project, milestones } : project))}/>
         <div className="task-panel-heading"><div><h3>Tasks</h3><span>{selectedTasks.filter((task) => task.done).length} of {selectedTasks.length} completed · {getTaskProgress(selectedTasks)}%</span></div></div>
-        <form className="task-add-form task-add-form-expanded" onSubmit={addTask}>
+        {selected.lockedAt ? <p className="task-empty">The V1 task list is locked. Record anything new above.</p> : <form className="task-add-form task-add-form-expanded" onSubmit={addTask}>
           <input aria-label="New task" value={taskTitle} onChange={(event) => setTaskTitle(event.target.value)} placeholder="Add a task..." maxLength={120}/>
           <div className="task-options">
             <label>Priority<select aria-label="Task priority" value={taskPriority} onChange={(event) => setTaskPriority(event.target.value as TaskPriority)}><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></label>
@@ -95,7 +98,7 @@ export default function ProjectsPage({ projects, onChange, onCreate }: { project
             <label>Depends on<select aria-label="Task dependency" value={taskDependency} onChange={(event) => setTaskDependency(event.target.value)}><option value="">No dependency</option>{selectedTasks.filter((task) => !task.done).map((task) => <option key={task.id} value={task.id}>{task.title}</option>)}</select></label>
           </div>
           <button className="primary-button" type="submit" disabled={!taskTitle.trim()}><Plus size={14}/> Add task</button>
-        </form>
+        </form>}
         <div className="managed-task-list">{selectedTasks.length ? selectedTasks.map((task) => {
           const blocked = isTaskBlocked(task, selectedTasks);
           const dependency = selectedTasks.find((item) => item.id === task.dependsOnTaskId);
@@ -107,7 +110,7 @@ export default function ProjectsPage({ projects, onChange, onCreate }: { project
               {task.dueDate && <span className={`due-chip due-${dueState}`}>{dueState === "overdue" ? "Overdue · " : dueState === "today" ? "Due today · " : "Due · "}{new Date(task.dueDate + "T00:00:00").toLocaleDateString()}</span>}
               {dependency && <span className={blocked ? "dependency-chip is-blocked" : "dependency-chip"}>{blocked ? "Blocked by" : "Depends on"}: {dependency.title}</span>}
             </div></div>
-            <button className="task-delete" onClick={() => deleteTask(task.id)} aria-label="Delete task"><Trash2 size={14}/></button>
+            {!selected.lockedAt && <button className="task-delete" onClick={() => deleteTask(task.id)} aria-label="Delete task"><Trash2 size={14}/></button>}
           </div>;
         }) : <p className="task-empty">No tasks yet. Add the first next step above.</p>}</div>
       </>}

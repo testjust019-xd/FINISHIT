@@ -9,7 +9,7 @@ The roadmap is intentionally staged. Later phases do not become V1 requirements 
 - [x] Start decision log
 - [x] Add portable Project Architect skill
 - [ ] Confirm remaining discovery questions
-- [ ] Review and approve the V1 blueprint
+- [x] Review and approve the V1 blueprint
 
 ## Phase 1 — Local application skeleton (in progress)
 
@@ -71,6 +71,17 @@ The first implementation slice is underway. The V1 blueprint remains subject to 
 - Multi-agent collaboration and orchestration.
 - Desktop packaging.
 - External calendar integrations and optional sync.
+
+## Approved V1 (2026-12-05)
+
+The scope in docs/V1_SCOPE.md takes priority over the phase order above.
+
+- [x] Discussion notes and V1 plan per project.
+- [x] Explicit V1 lock.
+- [x] V2 list and per-project blockers.
+- [x] Ready-to-publish state.
+- [ ] Automated UI tests for the critical flows.
+- [ ] Offline check, then install and start on the target Linux machine.
 
 ## Release rule
 

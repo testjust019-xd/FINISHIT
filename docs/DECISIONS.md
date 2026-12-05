@@ -21,6 +21,7 @@ This file distinguishes confirmed choices from proposals.
 | D-011 | The core application must remain useful offline while online agent services are optional. | Confirmed | Local project data is available without internet; cloud agents require connectivity. |
 | D-012 | Linux is the first supported development and runtime platform. | Confirmed | Localhost-first; desktop packaging can follow. |
 | D-013 | Vite + React + TypeScript is the initial frontend foundation. | Implemented foundation | Stack choice is provisional until local build and workflow tests pass. |
+| D-015 | V1 is reduced to the finish workflow in docs/V1_SCOPE.md; agents, built-in AI chat, reminders, Focus Mode and analytics move to V2. Supersedes the earlier V1 depth for D-007 and D-008. | Confirmed | Approved by the user on 2026-12-05. |
 
 ## Decision rules
 

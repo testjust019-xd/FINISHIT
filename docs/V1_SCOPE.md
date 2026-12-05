@@ -1,34 +1,28 @@
 # FINISHIT V1 Scope
 
-This document defines the smallest useful release direction. It is not a final locked blueprint until the user explicitly approves it.
+Status: approved by the user on 2026-12-05. New ideas and minor bugs go to V2. Only a blocking bug changes the V1 work.
 
-## Included in the first usable release
+## In V1
 
-- Linux-first localhost application.
-- Global overview across multiple projects.
-- Create, edit, archive and open projects.
-- Project status, priorities, milestones and tasks.
-- Discovery notes and blueprint drafts.
-- Explicit approval and lock state for a blueprint.
-- Local calendar entries and reminders.
-- Daily briefing based on local project data.
-- Basic Focus Mode.
-- Agent registry with manual setup and capability/status display.
-- One primary agent per project, with a clear handoff record.
-- Offline access to core project data.
-- Export/backup path before calling the data layer stable.
+- Projects, tasks and milestones.
+- Build Control for blocking and deferred issues.
+- Backup export and import.
+- Discussion notes and a V1 plan for each project.
+- Explicit V1 lock: the task list and plan are frozen until the user unlocks.
+- A V2 list for each project (ideas and minor bugs).
+- A "V1 ready to publish" state: locked, all tasks done, no open blocker.
 
-## Not required to ship the first usable release
+Discussion happens with an external AI of the user's choice, using the Project Architect skill. The user pastes the result into FINISHIT.
 
-- A proprietary AI model or model training.
-- Autonomous multi-agent swarms.
-- Guaranteed background reminders when the browser is closed.
-- Automatic cloud synchronization.
-- Team collaboration, accounts or hosted multi-tenancy.
-- Windows/macOS packaging.
-- DeepSeek Web automation as a dependable integration.
-- Automatic code execution by agents without explicit user-controlled permissions.
-- External calendar providers.
+## Moved to V2
+
+- Connected agents, agent registry and handoff.
+- Built-in AI chat and blueprint generation.
+- Reminders, daily briefing and Focus Mode.
+- Analytics.
+- Cloud sync, team features and desktop packaging.
+
+The calendar view already exists and stays, but gets no further V1 work.
 
 ## Release gates
 
