@@ -1,0 +1,77 @@
+import { expect, test, type Page } from "@playwright/test";
+
+async function createProject(page: Page, name: string) {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Create your first project" }).click();
+  await page.getByLabel("Project name").fill(name);
+  await page.getByRole("button", { name: "Create project", exact: true }).click();
+  await page.locator(".project-open").click();
+}
+
+async function openPage(page: Page, name: string) {
+  await page.locator(".nav-item", { hasText: name }).click();
+}
+
+test.beforeEach(({ page }) => {
+  page.on("dialog", (dialog) => dialog.accept());
+});
+
+test("takes a project from plan to published V1 and keeps it after reload", async ({ page }) => {
+  await createProject(page, "Ghost");
+  const status = page.locator(".v1-status");
+  await page.getByLabel("V1 plan").fill("Login works");
+  await page.getByLabel("New task").fill("Login");
+  await page.getByRole("button", { name: "Add task" }).click();
+  await page.getByRole("button", { name: "Lock V1", exact: true }).click();
+  await expect(status).toContainText("V1 locked");
+  await expect(page.getByLabel("New task")).toHaveCount(0);
+
+  await page.getByLabel("Report title").fill("Dark theme");
+  await page.getByRole("button", { name: "Record" }).click();
+  await page.getByLabel("Report type").selectOption("blocker");
+  await page.getByLabel("Report title").fill("Crash");
+  await page.getByRole("button", { name: "Record" }).click();
+  await page.getByRole("button", { name: "Mark task complete" }).click();
+  await expect(status).toContainText("blocking bug");
+
+  await page.locator(".managed-task", { hasText: "Crash" }).getByRole("button", { name: "Mark report done" }).click();
+  await expect(status).toContainText("V1 ready to publish");
+  await page.getByRole("button", { name: "Mark V1 as published" }).click();
+
+  await page.reload();
+  await openPage(page, "Projects");
+  await page.locator(".project-open").click();
+  await expect(status).toContainText("V1 published");
+  await expect(page.getByText("V2 list (1)")).toBeVisible();
+});
+
+test("exports a backup and restores it", async ({ page }) => {
+  await createProject(page, "Keep me");
+  await page.getByRole("button", { name: "Close", exact: true }).last().click();
+  await openPage(page, "Settings");
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export backup" }).click();
+  const file = await (await download).path();
+
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
+  await openPage(page, "Settings");
+  await page.locator("input[type=file]").setInputFiles(file);
+  await expect(page.getByRole("status")).toHaveText("Backup restored.");
+  await openPage(page, "Projects");
+  await expect(page.getByRole("heading", { name: "Keep me" })).toBeVisible();
+});
+
+test("core screens request nothing outside the local server", async ({ page, baseURL }) => {
+  const external: string[] = [];
+  page.on("request", (request) => {
+    const target = new URL(request.url());
+    if (target.protocol.startsWith("http") && target.host !== new URL(baseURL!).host) external.push(request.url());
+  });
+  await page.goto("/");
+  for (const name of ["Projects", "Build Control", "Calendar", "Settings"]) {
+    await openPage(page, name);
+    await expect(page.locator(".content h1")).toBeVisible();
+  }
+  expect(external).toEqual([]);
+});

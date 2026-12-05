@@ -1,6 +1,6 @@
 # FINISHIT V1 Scope
 
-Status: approved by the user on 2026-12-05. New ideas and minor bugs go to V2. Only a blocking bug changes the V1 work.
+Status: approved and locked by the user on 2026-12-05. New ideas and minor bugs go to V2. Only a blocking bug changes the V1 work.
 
 ## In V1
 
@@ -16,6 +16,7 @@ Discussion happens with an external AI of the user's choice, using the Project A
 
 ## Moved to V2
 
+- First after V1: an external AI API for the project discussion.
 - Connected agents, agent registry and handoff.
 - Built-in AI chat and blueprint generation.
 - Reminders, daily briefing and Focus Mode.

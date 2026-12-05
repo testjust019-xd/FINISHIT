@@ -22,6 +22,8 @@ Vite binds to 127.0.0.1 by default. Open the localhost address printed in the te
 ```bash
 npm run typecheck
 npm test
+npx playwright install chromium   # once, for the UI tests
+npm run e2e
 npm run build
 ```
 
