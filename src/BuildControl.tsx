@@ -3,7 +3,7 @@ import { AlertTriangle, Check, CircleDot, Clock3, Plus, ShieldAlert, Wrench } fr
 
 type Severity = "blocking" | "deferred";
 type IssueStatus = "open" | "resolved";
-type BuildIssue = {
+export type BuildIssue = {
   id: string;
   title: string;
   detail: string;
@@ -13,9 +13,9 @@ type BuildIssue = {
   resolvedAt?: string;
 };
 
-const STORAGE_KEY = "finishit.build-issues.v1";
+export const STORAGE_KEY = "finishit.build-issues.v1";
 
-function readIssues(): BuildIssue[] {
+export function readIssues(): BuildIssue[] {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return [];

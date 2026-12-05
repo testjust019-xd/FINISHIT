@@ -21,8 +21,13 @@ Vite binds to 127.0.0.1 by default. Open the localhost address printed in the te
 
 ```bash
 npm run typecheck
+npm test
 npm run build
 ```
+
+## Backup and restore
+
+Open Settings and use Export backup to download projects, tasks and build issues as one JSON file. Import backup replaces the current data after a confirmation. A file that fails validation changes nothing.
 
 ## Current implementation boundary
 

@@ -2,7 +2,8 @@ import { useEffect, useState, type ReactNode, type FormEvent } from "react";
 import BuildControl from "./BuildControl";
 import ProjectsPage, { type ManagedProject } from "./ProjectsPage";
 import { parseProjects } from "./projectStorage";
-import { countCompletedTasks } from "./projectTasks";
+import { countCompletedTasks, countDeadlines } from "./projectTasks";
+import SettingsPage from "./SettingsPage";
 import { Activity, ArrowUpRight, Bell, CalendarDays, Check, ChevronDown, CircleHelp, Clock3, Command, FolderKanban, Gauge, LayoutDashboard, Menu, MessageSquareText, MoreHorizontal, Plus, Settings2, ShieldCheck, Sparkles, Target, Wifi, WifiOff, X, Zap } from "lucide-react";
 
 type Page = "Overview" | "Projects" | "Build Control" | "Calendar" | "Reminders" | "Agent Center" | "AI Workspace" | "Focus Mode" | "Analytics" | "Settings";
@@ -48,6 +49,7 @@ function App() {
     setName(""); setDescription(""); setCreating(false); setPage("Projects");
   }
   const activeProjects = projects.filter((project) => !project.archived);
+  const deadlines = countDeadlines(activeProjects);
   const today = new Intl.DateTimeFormat("en", { weekday: "long", month: "long", day: "numeric" }).format(new Date());
   return <div className="app-shell">
     <aside className={mobileNav ? "sidebar sidebar-open" : "sidebar"}>
@@ -62,14 +64,15 @@ function App() {
       <div className="content">
         {page === "Overview" && <section className="page-enter">
           <div className="welcome-row"><div><div className="eyebrow">{today.toUpperCase()}</div><h1>Good to see you<span className="period">.</span></h1><p className="subheading">A clear view of what matters. Let's move things forward.</p></div><button className="primary-button" onClick={() => setCreating(true)}><Plus size={16}/> New project</button></div>
-          <div className="stat-grid"><Stat label="Active projects" value={String(activeProjects.length)} note="Across your workspace" icon={<FolderKanban size={17}/>}/><Stat label="Tasks completed" value={String(countCompletedTasks(activeProjects))} note="In active projects" icon={<Check size={17}/>}/><Stat label="Upcoming deadlines" value="0" note="Nothing scheduled yet" icon={<CalendarDays size={17}/>}/><Stat label="Connected agents" value="0" note="No agents configured" icon={<Zap size={17}/>}/></div>
+          <div className="stat-grid"><Stat label="Active projects" value={String(activeProjects.length)} note="Across your workspace" icon={<FolderKanban size={17}/>}/><Stat label="Tasks completed" value={String(countCompletedTasks(activeProjects))} note="In active projects" icon={<Check size={17}/>}/><Stat label="Upcoming deadlines" value={String(deadlines.upcoming)} note={deadlines.overdue ? `${deadlines.overdue} overdue` : "Nothing overdue"} icon={<CalendarDays size={17}/>}/><Stat label="Connected agents" value="0" note="No agents configured" icon={<Zap size={17}/>}/></div>
           <div className="section-grid"><div className="panel"><div className="panel-heading"><div><h2>Your projects</h2><p>Everything you're moving forward</p></div><button className="text-button" onClick={() => setPage("Projects")}>View all <ArrowUpRight size={14}/></button></div>{activeProjects.length === 0 ? <Empty icon={<FolderKanban size={21}/>} title="Your next finished project starts here" body="Create a project to give your ideas a home, a plan and a clear next step." action="Create your first project" onAction={() => setCreating(true)}/> : <div className="project-list">{activeProjects.slice(0, 4).map((p) => <button className="project-row" key={p.id} onClick={() => setPage("Projects")}><div className="project-symbol"><FolderKanban size={17}/></div><div className="project-info"><b>{p.name}</b><span>{p.description || "No description yet"}</span></div><span className="status-tag">{p.status}</span><ArrowUpRight size={15}/></button>)}</div>}</div>
             <div className="panel"><div className="panel-heading"><div><h2>Daily briefing</h2><p>Your day, without the noise</p></div><div className="briefing-icon"><Sparkles size={17}/></div></div><div className="briefing-empty"><div className="briefing-orbit"><Clock3 size={20}/></div><b>Space to make progress</b><span>Your priorities and upcoming deadlines will appear here as you add project tasks.</span></div><div className="briefing-footer"><span><i className="tiny-dot"/> Local data only</span><span>Updates as you work</span></div></div></div>
           <div className="bottom-grid"><div className="panel"><div className="panel-heading"><div><h2>Coming up</h2><p>Your next milestones and reminders</p></div><button className="icon-button" onClick={() => setPage("Calendar")} aria-label="Open calendar"><ArrowUpRight size={17}/></button></div><Empty compact icon={<CalendarDays size={19}/>} title="Your calendar is clear" body="Add a milestone or reminder to start planning." action="Open calendar" onAction={() => setPage("Calendar")}/></div><div className="panel"><div className="panel-heading"><div><h2>Recent activity</h2><p>A timeline of your work</p></div><Activity size={17}/></div><div className="activity-empty"><div className="activity-node"><Plus size={12}/></div><div><b>Your workspace is ready</b><span>Project activity will show up here.</span></div></div></div></div>
         </section>}
         {page === "Build Control" && <BuildControl />}
         {page === "Projects" && <ProjectsPage projects={projects} onChange={setProjects} onCreate={() => setCreating(true)} />}
-        {page !== "Overview" && page !== "Projects" && page !== "Build Control" && <section className="page-enter"><div className="eyebrow">FINISHIT WORKSPACE</div><h1>{page}<span className="period">.</span></h1><p className="subheading">{descriptionFor(page)}</p><div className="panel coming-panel"><div className="coming-icon"><Sparkles size={20}/></div><h2>This workspace is being prepared</h2><p>We're building this area in small, testable steps. Your project data stays on this device while the core experience takes shape.</p><div className="coming-meta"><i className="tiny-dot"/> Planned for the V1 build</div></div></section>}
+        {page === "Settings" && <SettingsPage projects={projects} onRestore={setProjects} />}
+        {page !== "Overview" && page !== "Projects" && page !== "Build Control" && page !== "Settings" && <section className="page-enter"><div className="eyebrow">FINISHIT WORKSPACE</div><h1>{page}<span className="period">.</span></h1><p className="subheading">{descriptionFor(page)}</p><div className="panel coming-panel"><div className="coming-icon"><Sparkles size={20}/></div><h2>This workspace is being prepared</h2><p>We're building this area in small, testable steps. Your project data stays on this device while the core experience takes shape.</p><div className="coming-meta"><i className="tiny-dot"/> Planned for the V1 build</div></div></section>}
       </div>
       <footer className="app-footer"><span>FINISHIT <i>/</i> LOCAL WORKSPACE</span><span>Built to finish what matters.</span></footer>
     </main>
