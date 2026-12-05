@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode, type FormEvent } from "react";
 import BuildControl from "./BuildControl";
 import ProjectsPage, { type ManagedProject } from "./ProjectsPage";
-import { Activity, ArrowUpRight, Bell, CalendarDays, Check, ChevronDown, CircleHelp, Clock3, Command, FolderKanban, Gauge, LayoutDashboard, Menu, MessageSquareText, MoreHorizontal, Plus, Search, Settings2, ShieldCheck, Sparkles, Target, Wifi, WifiOff, X, Zap } from "lucide-react";
+import { Activity, ArrowUpRight, Bell, CalendarDays, Check, ChevronDown, CircleHelp, Clock3, Command, FolderKanban, Gauge, LayoutDashboard, Menu, MessageSquareText, MoreHorizontal, Plus, Settings2, ShieldCheck, Sparkles, Target, Wifi, WifiOff, X, Zap } from "lucide-react";
 
 type Page = "Overview" | "Projects" | "Build Control" | "Calendar" | "Reminders" | "Agent Center" | "AI Workspace" | "Focus Mode" | "Analytics" | "Settings";
 type Project = ManagedProject;
