@@ -13,7 +13,7 @@ This file distinguishes confirmed choices from proposals.
 | D-007 | Include calendar and reminders in the product vision. | Confirmed | Exact V1 depth and notification channels remain open. |
 | D-008 | Full multi-agent collaboration is desirable but must not block V1. | Confirmed principle | Start with one primary agent and optional review. |
 | D-009 | Discovery must be conversational and iterative, not a large questionnaire. | Confirmed | Ask one useful question at a time. |
-| D-010 | The blueprint is explicitly approved before project lock. | Confirmed | No inferred approval. |
+| D-010 | The blueprint is explicitly approved before project lock. | Confirmed | No inferred approval. |\n| D-011 | The core application must remain useful offline while online agent services are optional. | Confirmed | Local project data is available without internet; cloud agents require connectivity. |\n| D-012 | Linux is the first supported development and runtime platform. | Confirmed | Localhost-first; desktop packaging can follow. |\n| D-013 | Vite + React + TypeScript is the initial frontend foundation. | Implemented foundation | Stack choice is provisional until local build and workflow tests pass. |
 
 ## Decision rules
 
