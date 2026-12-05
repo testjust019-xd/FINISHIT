@@ -80,8 +80,9 @@ The scope in docs/V1_SCOPE.md takes priority over the phase order above.
 - [x] Explicit V1 lock.
 - [x] V2 list and per-project blockers.
 - [x] Ready-to-publish state.
-- [ ] Automated UI tests for the critical flows.
-- [ ] Offline check, then install and start on the target Linux machine.
+- [x] Automated UI tests for the critical flows (passing in CI).
+- [x] Automated check that core screens request nothing outside the local server.
+- [ ] Install, start, use offline and restore a backup on the target Linux machine.
 
 ## Release rule
 
