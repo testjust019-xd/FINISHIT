@@ -53,6 +53,10 @@ export default function ProjectsPage({ projects, onChange, onCreate }: { project
       window.alert("Complete the prerequisite task before completing this one.");
       return;
     }
+    if (task.done && selectedTasks.some((item) => item.done && item.dependsOnTaskId === taskId)) {
+      window.alert("Reopen dependent tasks before reopening this prerequisite.");
+      return;
+    }
     onChange(projects.map((project) => project.id === selected.id ? { ...project, tasks: (project.tasks ?? []).map((item) => item.id === taskId ? { ...item, done: !item.done } : item) } : project));
   }
   function deleteTask(taskId: string) {
