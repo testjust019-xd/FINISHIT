@@ -26,3 +26,7 @@ export function getDueState(task: ProjectTask, today = new Date().toISOString().
   if (task.dueDate === today) return "today";
   return "upcoming";
 }
+
+export function countCompletedTasks(projects: { tasks?: ProjectTask[] }[]): number {
+  return projects.reduce((total, project) => total + (project.tasks ?? []).filter((task) => task.done).length, 0);
+}
