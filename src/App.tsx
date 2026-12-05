@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode, type FormEvent } from "react";
 import { Activity, ArrowUpRight, Bell, CalendarDays, Check, ChevronDown, CircleHelp, Clock3, Command, FolderKanban, Gauge, LayoutDashboard, Menu, MessageSquareText, MoreHorizontal, Plus, Search, Settings2, ShieldCheck, Sparkles, Target, Wifi, WifiOff, X, Zap } from "lucide-react";
 
 type Page = "Overview" | "Projects" | "Calendar" | "Reminders" | "Agent Center" | "AI Workspace" | "Focus Mode" | "Analytics" | "Settings";
@@ -34,7 +34,7 @@ function App() {
     window.addEventListener("online", on); window.addEventListener("offline", off);
     return () => { window.removeEventListener("online", on); window.removeEventListener("offline", off); };
   }, []);
-  function addProject(e: React.FormEvent) {
+  function addProject(e: FormEvent) {
     e.preventDefault(); if (!name.trim()) return;
     setProjects((items) => [{ id: crypto.randomUUID(), name: name.trim(), description: description.trim(), status: "Planning", createdAt: new Date().toISOString() }, ...items]);
     setName(""); setDescription(""); setCreating(false); setPage("Projects");
