@@ -9,6 +9,8 @@ export type ProjectTask = {
   dependsOnTaskId?: string;
 };
 
+export type Milestone = { id: string; title: string; dueDate: string; done: boolean };
+
 export function isTaskBlocked(task: ProjectTask, tasks: ProjectTask[]): boolean {
   if (!task.dependsOnTaskId) return false;
   const dependency = tasks.find((candidate) => candidate.id === task.dependsOnTaskId);

@@ -24,7 +24,7 @@ The first implementation slice is underway. The V1 blueprint remains subject to 
 - [x] Add project editing, archiving/restoring and task create/complete/delete.
 - [ ] Verify the project workflow with automated UI tests and on the target Linux machine.
 - [x] Add task priorities, due dates and prerequisite dependencies.
-- [ ] Add milestones and calendar views backed by project task dates.
+- [x] Add milestones and calendar views backed by project task dates.
 - [ ] Verify the latest task-planning changes through CI and on the target Linux machine.
 
 ## Phase 2 — Project control

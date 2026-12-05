@@ -31,7 +31,7 @@ Open Settings and use Export backup to download projects, tasks and build issues
 
 ## Current implementation boundary
 
-The first interface milestone includes responsive navigation, an overview screen, project creation and local browser persistence. Calendar, reminders, agent execution, AI conversations, focus sessions and analytics are currently planned screens, not implemented features.
+The first interface milestone includes responsive navigation, an overview screen, project creation and local browser persistence. The calendar shows task due dates and project milestones. Reminders, agent execution, AI conversations, focus sessions and analytics are currently planned screens, not implemented features.
 
 Project records currently use browser localStorage. This is suitable only for the first UI milestone; it is not the final database, a secure vault, or a backup system. Do not store API keys or sensitive credentials there.
 

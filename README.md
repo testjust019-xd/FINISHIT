@@ -52,7 +52,7 @@ These are product areas, not a claim that every feature is implemented or commit
 
 ## Status
 
-The initial localhost UI foundation is implemented: responsive navigation, a global overview, project creation with browser-local persistence, and a Build Control issue queue. This is an early development build, not a stable release. Calendar, reminders, agent execution, blueprint locking and the full task engine are not implemented yet. See ROADMAP.md for verified progress.
+The initial localhost UI foundation is implemented: responsive navigation, a global overview, project creation with browser-local persistence, and a Build Control issue queue. This is an early development build, not a stable release. A calendar shows task due dates and project milestones. Reminders, agent execution, blueprint locking and the full task engine are not implemented yet. See ROADMAP.md for verified progress.
 
 ## Skill
 
