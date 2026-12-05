@@ -23,7 +23,9 @@ The first implementation slice is underway. The V1 blueprint remains subject to 
 - [ ] Verify the latest CI run and install/start the app on the target Linux machine.
 - [x] Add project editing, archiving/restoring and task create/complete/delete.
 - [ ] Verify the project workflow with automated UI tests and on the target Linux machine.
-- [ ] Add task priorities, due dates, dependencies and milestones.
+- [x] Add task priorities, due dates and prerequisite dependencies.
+- [ ] Add milestones and calendar views backed by project task dates.
+- [ ] Verify the latest task-planning changes through CI and on the target Linux machine.
 
 ## Phase 2 — Project control
 
