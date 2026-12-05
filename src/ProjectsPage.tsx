@@ -1,7 +1,9 @@
 import { useMemo, useState, type FormEvent } from "react";
 import { Archive, Check, Pencil, Plus, RotateCcw, Trash2, X } from "lucide-react";
+import { getDueState, getTaskProgress, isTaskBlocked, type ProjectTask, type TaskPriority } from "./projectTasks";
+import "./project-tasks.css";
 
-export type ProjectTask = { id: string; title: string; done: boolean; createdAt: string };
+export type { ProjectTask } from "./projectTasks";
 export type ManagedProject = { id: string; name: string; description: string; status: string; createdAt: string; archived?: boolean; tasks?: ProjectTask[] };
 
 export default function ProjectsPage({ projects, onChange, onCreate }: { projects: ManagedProject[]; onChange: (next: ManagedProject[]) => void; onCreate: () => void }) {
@@ -12,7 +14,11 @@ export default function ProjectsPage({ projects, onChange, onCreate }: { project
   const [editName, setEditName] = useState("");
   const [editDescription, setEditDescription] = useState("");
   const [taskTitle, setTaskTitle] = useState("");
+  const [taskPriority, setTaskPriority] = useState<TaskPriority>("medium");
+  const [taskDueDate, setTaskDueDate] = useState("");
+  const [taskDependency, setTaskDependency] = useState("");
   const selected = projects.find((project) => project.id === selectedId) ?? null;
+  const selectedTasks = selected?.tasks ?? [];
   const visible = useMemo(() => projects.filter((project) => Boolean(project.archived) === showArchived && project.name.toLowerCase().includes(query.toLowerCase())), [projects, query, showArchived]);
 
   function saveProject(event: FormEvent) {
@@ -24,17 +30,34 @@ export default function ProjectsPage({ projects, onChange, onCreate }: { project
   function addTask(event: FormEvent) {
     event.preventDefault();
     if (!selected || !taskTitle.trim()) return;
-    const task: ProjectTask = { id: crypto.randomUUID(), title: taskTitle.trim(), done: false, createdAt: new Date().toISOString() };
+    const task: ProjectTask = {
+      id: crypto.randomUUID(),
+      title: taskTitle.trim(),
+      done: false,
+      createdAt: new Date().toISOString(),
+      priority: taskPriority,
+      ...(taskDueDate ? { dueDate: taskDueDate } : {}),
+      ...(taskDependency ? { dependsOnTaskId: taskDependency } : {}),
+    };
     onChange(projects.map((project) => project.id === selected.id ? { ...project, tasks: [...(project.tasks ?? []), task] } : project));
     setTaskTitle("");
+    setTaskDueDate("");
+    setTaskDependency("");
+    setTaskPriority("medium");
   }
   function toggleTask(taskId: string) {
     if (!selected) return;
-    onChange(projects.map((project) => project.id === selected.id ? { ...project, tasks: (project.tasks ?? []).map((task) => task.id === taskId ? { ...task, done: !task.done } : task) } : project));
+    const task = selectedTasks.find((item) => item.id === taskId);
+    if (!task) return;
+    if (!task.done && isTaskBlocked(task, selectedTasks)) {
+      window.alert("Complete the prerequisite task before completing this one.");
+      return;
+    }
+    onChange(projects.map((project) => project.id === selected.id ? { ...project, tasks: (project.tasks ?? []).map((item) => item.id === taskId ? { ...item, done: !item.done } : item) } : project));
   }
   function deleteTask(taskId: string) {
     if (!selected) return;
-    onChange(projects.map((project) => project.id === selected.id ? { ...project, tasks: (project.tasks ?? []).filter((task) => task.id !== taskId) } : project));
+    onChange(projects.map((project) => project.id === selected.id ? { ...project, tasks: (project.tasks ?? []).filter((task) => task.id !== taskId).map((task) => task.dependsOnTaskId === taskId ? { ...task, dependsOnTaskId: undefined } : task) } : project));
   }
   function archiveProject() {
     if (!selected) return;
@@ -53,10 +76,35 @@ export default function ProjectsPage({ projects, onChange, onCreate }: { project
     {visible.length ? <div className="project-card-grid">{visible.map((project) => {
       const tasks = project.tasks ?? [];
       const done = tasks.filter((task) => task.done).length;
-      return <article className="project-card managed-project-card" key={project.id}><div className="project-card-top"><span className="status-tag">{project.archived ? "Archived" : project.status}</span><span className="result-count">{done}/{tasks.length} tasks</span></div><button className="project-open" onClick={() => { setSelectedId(project.id); setEditing(false); }}><h3>{project.name}</h3><p>{project.description || "No description added yet."}</p></button><div className="task-progress"><span style={{ width: tasks.length ? (done / tasks.length * 100) + "%" : "0%" }}/></div><div className="project-card-bottom"><span>Created {new Date(project.createdAt).toLocaleDateString()}</span><button className="text-button" onClick={() => { setSelectedId(project.id); setEditing(false); }}>Manage <Pencil size={13}/></button></div></article>;
+      return <article className="project-card managed-project-card" key={project.id}><div className="project-card-top"><span className="status-tag">{project.archived ? "Archived" : project.status}</span><span className="result-count">{done}/{tasks.length} tasks</span></div><button className="project-open" onClick={() => { setSelectedId(project.id); setEditing(false); }}><h3>{project.name}</h3><p>{project.description || "No description added yet."}</p></button><div className="task-progress"><span style={{ width: getTaskProgress(tasks) + "%" }}/></div><div className="project-card-bottom"><span>Created {new Date(project.createdAt).toLocaleDateString()}</span><button className="text-button" onClick={() => { setSelectedId(project.id); setEditing(false); }}>Manage <Pencil size={13}/></button></div></article>;
     })}</div> : <div className="panel"><div className="empty-state"><b>{query ? "No matching projects" : showArchived ? "No archived projects" : "No projects yet"}</b><p>{query ? "Try another search." : "Create a project to start organising your work."}</p>{!showArchived && <button className="text-button" onClick={onCreate}>Create a project <Plus size={14}/></button>}</div></div>}
     {selected && <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedId(null); }}><div className="modal project-detail-modal"><div className="modal-heading"><div><div className="eyebrow">PROJECT WORKSPACE</div><h2>{selected.name}</h2></div><button className="icon-button" onClick={() => setSelectedId(null)} aria-label="Close"><X size={18}/></button></div>
-      {editing ? <form onSubmit={saveProject}><label>Project name<input required maxLength={80} value={editName} onChange={(event) => setEditName(event.target.value)}/></label><label>Description<textarea rows={3} maxLength={240} value={editDescription} onChange={(event) => setEditDescription(event.target.value)}/></label><div className="modal-actions"><button type="button" className="secondary-button" onClick={() => setEditing(false)}>Cancel</button><button className="primary-button">Save changes</button></div></form> : <><p className="project-detail-description">{selected.description || "No description yet."}</p><div className="project-detail-actions"><button className="secondary-button" onClick={() => { setEditName(selected.name); setEditDescription(selected.description); setEditing(true); }}><Pencil size={13}/> Edit</button><button className="secondary-button" onClick={archiveProject}>{selected.archived ? <RotateCcw size={13}/> : <Archive size={13}/>} {selected.archived ? "Restore" : "Archive"}</button><button className="secondary-button danger-action" onClick={removeProject}><Trash2 size={13}/> Delete</button></div><div className="task-panel-heading"><div><h3>Tasks</h3><span>{(selected.tasks ?? []).filter((task) => task.done).length} of {(selected.tasks ?? []).length} completed</span></div></div><form className="task-add-form" onSubmit={addTask}><input aria-label="New task" value={taskTitle} onChange={(event) => setTaskTitle(event.target.value)} placeholder="Add a task..." maxLength={120}/><button className="primary-button" type="submit" disabled={!taskTitle.trim()}><Plus size={14}/> Add</button></form><div className="managed-task-list">{(selected.tasks ?? []).length ? (selected.tasks ?? []).map((task) => <div className="managed-task" key={task.id}><button className={task.done ? "task-check checked" : "task-check"} onClick={() => toggleTask(task.id)} aria-label={task.done ? "Mark task incomplete" : "Mark task complete"}>{task.done && <Check size={13}/>}</button><span className={task.done ? "task-done" : ""}>{task.title}</span><button className="task-delete" onClick={() => deleteTask(task.id)} aria-label="Delete task"><Trash2 size={14}/></button></div>) : <p className="task-empty">No tasks yet. Add the first next step above.</p>}</div></>}
+      {editing ? <form onSubmit={saveProject}><label>Project name<input required maxLength={80} value={editName} onChange={(event) => setEditName(event.target.value)}/></label><label>Description<textarea rows={3} maxLength={240} value={editDescription} onChange={(event) => setEditDescription(event.target.value)}/></label><div className="modal-actions"><button type="button" className="secondary-button" onClick={() => setEditing(false)}>Cancel</button><button className="primary-button">Save changes</button></div></form> : <><p className="project-detail-description">{selected.description || "No description yet."}</p><div className="project-detail-actions"><button className="secondary-button" onClick={() => { setEditName(selected.name); setEditDescription(selected.description); setEditing(true); }}><Pencil size={13}/> Edit</button><button className="secondary-button" onClick={archiveProject}>{selected.archived ? <RotateCcw size={13}/> : <Archive size={13}/>} {selected.archived ? "Restore" : "Archive"}</button><button className="secondary-button danger-action" onClick={removeProject}><Trash2 size={13}/> Delete</button></div>
+        <div className="task-panel-heading"><div><h3>Tasks</h3><span>{selectedTasks.filter((task) => task.done).length} of {selectedTasks.length} completed · {getTaskProgress(selectedTasks)}%</span></div></div>
+        <form className="task-add-form task-add-form-expanded" onSubmit={addTask}>
+          <input aria-label="New task" value={taskTitle} onChange={(event) => setTaskTitle(event.target.value)} placeholder="Add a task..." maxLength={120}/>
+          <div className="task-options">
+            <label>Priority<select aria-label="Task priority" value={taskPriority} onChange={(event) => setTaskPriority(event.target.value as TaskPriority)}><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></label>
+            <label>Due date<input aria-label="Task due date" type="date" value={taskDueDate} onChange={(event) => setTaskDueDate(event.target.value)}/></label>
+            <label>Depends on<select aria-label="Task dependency" value={taskDependency} onChange={(event) => setTaskDependency(event.target.value)}><option value="">No dependency</option>{selectedTasks.filter((task) => !task.done).map((task) => <option key={task.id} value={task.id}>{task.title}</option>)}</select></label>
+          </div>
+          <button className="primary-button" type="submit" disabled={!taskTitle.trim()}><Plus size={14}/> Add task</button>
+        </form>
+        <div className="managed-task-list">{selectedTasks.length ? selectedTasks.map((task) => {
+          const blocked = isTaskBlocked(task, selectedTasks);
+          const dependency = selectedTasks.find((item) => item.id === task.dependsOnTaskId);
+          const dueState = getDueState(task);
+          return <div className={`managed-task managed-task-detailed ${task.done ? "is-done" : ""}`} key={task.id}>
+            <button className={task.done ? "task-check checked" : "task-check"} onClick={() => toggleTask(task.id)} aria-label={task.done ? "Mark task incomplete" : "Mark task complete"}>{task.done && <Check size={13}/>}</button>
+            <div className="managed-task-main"><span className={task.done ? "task-done" : ""}>{task.title}</span><div className="task-meta">
+              <span className={`priority-chip priority-${task.priority ?? "medium"}`}>{task.priority ?? "medium"} priority</span>
+              {task.dueDate && <span className={`due-chip due-${dueState}`}>{dueState === "overdue" ? "Overdue · " : dueState === "today" ? "Due today · " : "Due · "}{new Date(task.dueDate + "T00:00:00").toLocaleDateString()}</span>}
+              {dependency && <span className={blocked ? "dependency-chip is-blocked" : "dependency-chip"}>{blocked ? "Blocked by" : "Depends on"}: {dependency.title}</span>}
+            </div></div>
+            <button className="task-delete" onClick={() => deleteTask(task.id)} aria-label="Delete task"><Trash2 size={14}/></button>
+          </div>;
+        }) : <p className="task-empty">No tasks yet. Add the first next step above.</p>}</div>
+      </>}
     </div></div>}
   </section>;
 }
