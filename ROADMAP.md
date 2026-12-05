@@ -21,7 +21,9 @@ The first implementation slice is underway. The V1 blueprint remains subject to 
 - [x] Add Build Control with blocking/deferred issue triage and a correction queue.
 - [x] Add TypeScript checks, unit tests and a GitHub Actions workflow.
 - [ ] Verify the latest CI run and install/start the app on the target Linux machine.
-- [ ] Complete project editing, archiving and task CRUD.
+- [x] Add project editing, archiving/restoring and task create/complete/delete.
+- [ ] Verify the project workflow with automated UI tests and on the target Linux machine.
+- [ ] Add task priorities, due dates, dependencies and milestones.
 
 ## Phase 2 — Project control
 
