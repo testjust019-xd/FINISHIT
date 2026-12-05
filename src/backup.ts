@@ -30,13 +30,18 @@ function isReport(value: unknown): boolean {
     && ["idea", "minor", "blocker"].includes(value.kind as string);
 }
 
+function isChatMessage(value: unknown): boolean {
+  return isObject(value) && hasStrings(value, ["content"]) && ["user", "assistant"].includes(value.role as string);
+}
+
 function isProject(value: unknown): boolean {
   return isObject(value) && hasStrings(value, ["id", "name", "description", "status", "createdAt"])
     && isOptional(value.archived, (archived) => typeof archived === "boolean")
     && isOptional(value.tasks, (tasks) => Array.isArray(tasks) && tasks.every(isTask))
     && isOptional(value.milestones, (milestones) => Array.isArray(milestones) && milestones.every(isMilestone))
     && ["notes", "plan", "lockedAt", "publishedAt"].every((key) => isOptional(value[key], (text) => typeof text === "string"))
-    && isOptional(value.reports, (reports) => Array.isArray(reports) && reports.every(isReport));
+    && isOptional(value.reports, (reports) => Array.isArray(reports) && reports.every(isReport))
+    && isOptional(value.chat, (chat) => Array.isArray(chat) && chat.every(isChatMessage));
 }
 
 function isIssue(value: unknown): boolean {

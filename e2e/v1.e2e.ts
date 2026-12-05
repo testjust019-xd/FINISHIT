@@ -75,3 +75,18 @@ test("core screens request nothing outside the local server", async ({ page, bas
   }
   expect(external).toEqual([]);
 });
+
+test("discusses with the AI and adds only what is accepted", async ({ page }) => {
+  await createProject(page, "Ghost");
+  await page.getByLabel("Message to the AI").fill("I want a bot");
+  await page.getByRole("button", { name: "Send", exact: true }).click();
+  await expect(page.locator(".ai-chat")).toContainText("Who is it for?");
+  await page.getByRole("button", { name: "Generate plan" }).click();
+  await expect(page.locator(".ai-proposal")).toContainText("Build login");
+  await expect(page.locator(".managed-task-detailed")).toHaveCount(0);
+  await page.getByLabel("Later: Dark theme").uncheck();
+  await page.getByRole("button", { name: "Add selected" }).click();
+  await expect(page.locator(".managed-task-detailed")).toContainText("Build login");
+  await expect(page.getByLabel("V1 plan")).toHaveValue("Login works");
+  await expect(page.getByText("V2 list")).toHaveCount(0);
+});

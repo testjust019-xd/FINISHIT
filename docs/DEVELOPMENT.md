@@ -27,6 +27,10 @@ npm run e2e
 npm run build
 ```
 
+## AI discussion
+
+Start FreeLLMAPI, copy `.env.example` to `.env`, put your unified key in it, then restart `npm run dev`. The key is read by the local server and is not part of the browser bundle or backups. Discussions are stored with the project and included in backups.
+
 ## Backup and restore
 
 Open Settings and use Export backup to download projects, tasks and build issues as one JSON file. Import backup replaces the current data after a confirmation. A file that fails validation changes nothing.

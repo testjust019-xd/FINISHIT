@@ -23,6 +23,7 @@ This file distinguishes confirmed choices from proposals.
 | D-013 | Vite + React + TypeScript is the initial frontend foundation. | Implemented foundation | Stack choice is provisional until local build and workflow tests pass. |
 | D-015 | V1 is reduced to the finish workflow in docs/V1_SCOPE.md; agents, built-in AI chat, reminders, Focus Mode and analytics move to V2. Supersedes the earlier V1 depth for D-007 and D-008. | Confirmed | Approved by the user on 2026-12-05. |
 | D-016 | The V1 scope is locked. An external AI API is the first item after V1. | Confirmed | Decided by the user on 2026-12-05. |
+| D-017 | V2 scope in docs/V2_SCOPE.md: AI discussion and plan generation through FreeLLMAPI; coding agents move to V3. | Confirmed | Locked by the user on 2026-12-05. |
 
 ## Decision rules
 
