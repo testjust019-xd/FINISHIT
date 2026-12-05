@@ -47,11 +47,12 @@ These are product areas, not a claim that every feature is implemented or commit
 - docs/PRODUCT_VISION.md — product understanding and open questions
 - docs/DECISIONS.md — decisions and their status
 - ROADMAP.md — staged delivery plan
+- docs/BUILD_AND_BUG_POLICY.md — build-first issue triage and correction workflow
 - skills/finishit-project-architect/SKILL.md — portable project-architecture skill
 
 ## Status
 
-The repository is being bootstrapped. Product direction is being captured before the application stack and implementation plan are locked. No feature should be described as implemented until code and tests demonstrate it.
+The initial localhost UI foundation is implemented: responsive navigation, a global overview, project creation with browser-local persistence, and a Build Control issue queue. This is an early development build, not a stable release. Calendar, reminders, agent execution, blueprint locking and the full task engine are not implemented yet. See ROADMAP.md for verified progress.
 
 ## Skill
 
