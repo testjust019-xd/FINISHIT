@@ -1,9 +1,10 @@
 import { useEffect, useState, type ReactNode, type FormEvent } from "react";
 import BuildControl from "./BuildControl";
+import ProjectsPage, { type ManagedProject } from "./ProjectsPage";
 import { Activity, ArrowUpRight, Bell, CalendarDays, Check, ChevronDown, CircleHelp, Clock3, Command, FolderKanban, Gauge, LayoutDashboard, Menu, MessageSquareText, MoreHorizontal, Plus, Search, Settings2, ShieldCheck, Sparkles, Target, Wifi, WifiOff, X, Zap } from "lucide-react";
 
 type Page = "Overview" | "Projects" | "Build Control" | "Calendar" | "Reminders" | "Agent Center" | "AI Workspace" | "Focus Mode" | "Analytics" | "Settings";
-type Project = { id: string; name: string; description: string; status: string; createdAt: string };
+type Project = ManagedProject;
 const nav = [
   { label: "Overview" as Page, icon: LayoutDashboard, group: "WORKSPACE" },
   { label: "Projects" as Page, icon: FolderKanban, group: "WORKSPACE" },
@@ -42,7 +43,7 @@ function App() {
     setName(""); setDescription(""); setCreating(false); setPage("Projects");
   }
   const today = new Intl.DateTimeFormat("en", { weekday: "long", month: "long", day: "numeric" }).format(new Date());
-  const visibleProjects = projects.filter((p) => p.name.toLowerCase().includes(query.toLowerCase()));
+  const visibleProjects = projects.filter((p) => !p.archived && p.name.toLowerCase().includes(query.toLowerCase()));
   return <div className="app-shell">
     <aside className={mobileNav ? "sidebar sidebar-open" : "sidebar"}>
       <div className="brand"><div className="brand-mark"><Command size={19}/></div><div><strong>FINISHIT</strong><span>PROJECT COMMAND CENTER</span></div><button className="icon-button mobile-close" onClick={() => setMobileNav(false)} aria-label="Close"><X size={18}/></button></div>
@@ -62,7 +63,7 @@ function App() {
           <div className="bottom-grid"><div className="panel"><div className="panel-heading"><div><h2>Coming up</h2><p>Your next milestones and reminders</p></div><button className="icon-button" onClick={() => setPage("Calendar")} aria-label="Open calendar"><ArrowUpRight size={17}/></button></div><Empty compact icon={<CalendarDays size={19}/>} title="Your calendar is clear" body="Add a milestone or reminder to start planning." action="Open calendar" onAction={() => setPage("Calendar")}/></div><div className="panel"><div className="panel-heading"><div><h2>Recent activity</h2><p>A timeline of your work</p></div><Activity size={17}/></div><div className="activity-empty"><div className="activity-node"><Plus size={12}/></div><div><b>Your workspace is ready</b><span>Project activity will show up here.</span></div></div></div></div>
         </section>}
         {page === "Build Control" && <BuildControl />}
-        {page === "Projects" && <section className="page-enter"><div className="page-title-row"><div><div className="eyebrow">YOUR WORK</div><h1>Projects<span className="period">.</span></h1><p className="subheading">A home for every idea you intend to finish.</p></div><button className="primary-button" onClick={() => setCreating(true)}><Plus size={16}/> New project</button></div><div className="toolbar"><div className="search-field"><Search size={16}/><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search projects..."/></div><span className="result-count">{visibleProjects.length} projects</span></div>{visibleProjects.length ? <div className="project-card-grid">{visibleProjects.map((p) => <article className="project-card" key={p.id}><div className="project-card-top"><div className="project-symbol"><FolderKanban size={18}/></div><span className="status-tag">{p.status}</span></div><h3>{p.name}</h3><p>{p.description || "No description added yet."}</p><div className="project-card-bottom"><span>Created {new Date(p.createdAt).toLocaleDateString()}</span><ArrowUpRight size={16}/></div></article>)}</div> : <div className="panel"><Empty icon={<FolderKanban size={21}/>} title={query ? "No matching projects" : "No projects yet"} body={query ? "Try another search term." : "Start with one project. You can refine the plan as your idea becomes clearer."} action={query ? undefined : "Create a project"} onAction={() => setCreating(true)}/></div>}</section>}
+        {page === "Projects" && <ProjectsPage projects={projects} onChange={setProjects} onCreate={() => setCreating(true)} />}
         {page !== "Overview" && page !== "Projects" && <section className="page-enter"><div className="eyebrow">FINISHIT WORKSPACE</div><h1>{page}<span className="period">.</span></h1><p className="subheading">{descriptionFor(page)}</p><div className="panel coming-panel"><div className="coming-icon"><Sparkles size={20}/></div><h2>This workspace is being prepared</h2><p>We're building this area in small, testable steps. Your project data stays on this device while the core experience takes shape.</p><div className="coming-meta"><i className="tiny-dot"/> Planned for the V1 build</div></div></section>}
       </div>
       <footer className="app-footer"><span>FINISHIT <i>/</i> LOCAL WORKSPACE</span><span>Built to finish what matters.</span></footer>
