@@ -1,16 +1,16 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { askAi } from "./ai";
-import { buildCodeMessages, codeApi, fitsContext, parseCodeReply, type CodeChange, type TreeEntry } from "./code";
+import { AGENT_LIMITS, runAgent } from "./agent";
+import { buildCodeMessages, codeApi, fitsContext, parseCodeReply, reviewChanges, type CodeChange, type Reviewed, type TreeEntry } from "./code";
 import DiffView from "./DiffView";
 import type { ManagedProject } from "./ProjectsPage";
 import "./code.css";
 
-type Reviewed = { path: string; before: string | null; after: string };
 type Proposal = { explanation: string; changes: Reviewed[]; ignored: string[] };
 type Applied = { commit: string | null; files: { path: string; existed: boolean }[] };
 
-export default function CodeScreen({ project, onSetRoot, onClose }: { project: ManagedProject; onSetRoot: (root: string) => void; onClose: () => void }) {
+export default function CodeScreen({ project, onSetRoot, onUpdate, onClose }: { project: ManagedProject; onSetRoot: (root: string) => void; onUpdate: (change: (current: ManagedProject) => ManagedProject) => void; onClose: () => void }) {
   const root = project.codeRoot ?? "";
   const [rootInput, setRootInput] = useState(root);
   const [tree, setTree] = useState<{ entries: TreeEntry[]; truncated: boolean } | null>(null);
@@ -27,6 +27,14 @@ export default function CodeScreen({ project, onSetRoot, onClose }: { project: M
   const [proposal, setProposal] = useState<Proposal | null>(null);
   const [accepted, setAccepted] = useState<string[]>([]);
   const [applied, setApplied] = useState<Applied | null>(null);
+  const [agentTask, setAgentTask] = useState("");
+  const [agentNote, setAgentNote] = useState("");
+  const [agentRunning, setAgentRunning] = useState(false);
+  const [agentLog, setAgentLog] = useState<string[]>([]);
+  const [agentUsed, setAgentUsed] = useState<{ id: string; title: string } | null>(null);
+  const [report, setReport] = useState("");
+  const stopper = useRef<AbortController | null>(null);
+  const openTasks = (project.tasks ?? []).filter((task) => !task.done);
   const dirty = openPath !== null && content !== saved;
 
   const refresh = useCallback(async () => {
@@ -55,6 +63,7 @@ export default function CodeScreen({ project, onSetRoot, onClose }: { project: M
   }
 
   const readFile = (path: string) => codeApi<{ content: string }>("read", { root, path }).then((data) => data.content);
+  const exists = (path: string) => readFile(path).then(() => true).catch((failure: { status?: number }) => failure.status !== 404);
 
   function openFile(path: string) {
     if (dirty && !window.confirm("Discard your unsaved changes?")) return;
@@ -95,20 +104,51 @@ export default function CodeScreen({ project, onSetRoot, onClose }: { project: M
       const reply = await askAi(buildCodeMessages(project, tree?.entries ?? [], files, skipped, request.trim()));
       const parsed = parseCodeReply(reply);
       if (!parsed) throw new Error("The AI did not propose any file change. Rephrase, or give it more detail.");
-      const known = new Map(files.map((file) => [file.path, file.content]));
-      const changes: Reviewed[] = [];
-      const ignored: string[] = [];
-      for (const change of parsed.changes) {
-        if (known.has(change.path)) { changes.push({ path: change.path, before: known.get(change.path) ?? "", after: change.content }); continue; }
-        // A file the AI was not shown must not be overwritten blindly.
-        const exists = await readFile(change.path).then(() => true).catch((failure: { status?: number }) => failure.status !== 404);
-        if (exists) ignored.push(change.path); else changes.push({ path: change.path, before: null, after: change.content });
-      }
-      const useful = changes.filter((change) => change.before !== change.after);
-      if (!useful.length) throw new Error(ignored.length ? "The AI only proposed changes to files it was not shown. Add those files to the AI context and retry." : "The AI proposed no real change.");
-      setProposal({ explanation: parsed.explanation, changes: useful, ignored });
-      setAccepted(useful.map((change) => change.path));
+      const { changes, ignored } = await reviewChanges(parsed.changes, new Map(files.map((file) => [file.path, file.content])), exists);
+      if (!changes.length) throw new Error(ignored.length ? "The AI only proposed changes to files it was not shown. Add those files to the AI context and retry." : "The AI proposed no real change.");
+      setProposal({ explanation: parsed.explanation, changes, ignored });
+      setAccepted(changes.map((change) => change.path));
     });
+  }
+
+  function startAgent(problem?: string) {
+    const found = openTasks.find((item) => item.id === agentTask);
+    const task = problem && agentUsed ? agentUsed : found ? { id: found.id, title: found.title } : null;
+    if (!task) return;
+    const { id, title } = task;
+    const controller = new AbortController();
+    stopper.current = controller;
+    setProposal(null);
+    setAgentLog([]);
+    setAgentRunning(true);
+    void run(async () => {
+      try {
+        const result = await runAgent({
+          project, tree: tree?.entries ?? [], task: title, note: agentNote.trim() || undefined, report: problem, previousFiles: problem ? applied?.files.map((file) => file.path) : undefined,
+          ask: (messages) => askAi(messages, controller.signal), read: readFile, signal: controller.signal, onLog: (line) => setAgentLog((lines) => [...lines, line]),
+        });
+        if (result.stopped) { setNotice("Agent stopped."); return; }
+        if (!result.proposal) throw new Error(result.text);
+        const reviewed = await reviewChanges(result.proposal.changes, result.read, exists);
+        if (!reviewed.changes.length) throw new Error(reviewed.ignored.length ? "The agent only proposed changes to files it had not read. Try again." : "The agent proposed no real change.");
+        setAgentUsed({ id, title });
+        setApplied(null);
+        setProposal({ explanation: result.proposal.explanation, changes: reviewed.changes, ignored: reviewed.ignored });
+        setAccepted(reviewed.changes.map((change) => change.path));
+        setReport("");
+      } finally {
+        stopper.current = null;
+        setAgentRunning(false);
+      }
+    });
+  }
+
+  function markDone() {
+    if (!agentUsed) return;
+    const { id } = agentUsed;
+    onUpdate((current) => ({ ...current, tasks: (current.tasks ?? []).map((task) => task.id === id ? { ...task, done: true } : task) }));
+    setAgentUsed(null);
+    setNotice("Task marked done.");
   }
 
   function applyChanges() {
@@ -170,6 +210,16 @@ export default function CodeScreen({ project, onSetRoot, onClose }: { project: M
             <textarea aria-label="Code request" rows={3} maxLength={4000} value={request} onChange={(event) => setRequest(event.target.value)} placeholder="Describe the change you want..."/>
             <div className="ai-actions"><button className="primary-button" disabled={!aiReady || busy || dirty || !request.trim()} onClick={propose}>Propose code changes</button>{dirty && <span>Save the file first</span>}{busy && <span role="status">Working...</span>}</div>
           </section>
+          <section className="plan-card">
+            <h2>Agent</h2>
+            <p className="ai-note">Pick a task. The agent reads the files it needs (read only, at most {AGENT_LIMITS.reads} files and {AGENT_LIMITS.steps} steps), then proposes changes for you to review. It cannot run anything, delete files or see secrets.</p>
+            {openTasks.length ? <>
+              <select className="agent-select" aria-label="Agent task" value={agentTask} onChange={(event) => setAgentTask(event.target.value)}><option value="">Choose a task...</option>{openTasks.map((task) => <option key={task.id} value={task.id}>{task.title}</option>)}</select>
+              <textarea aria-label="Extra instructions for the agent" rows={2} maxLength={2000} value={agentNote} onChange={(event) => setAgentNote(event.target.value)} placeholder="Optional: details, constraints, files to look at..."/>
+              <div className="ai-actions"><button className="primary-button" disabled={!aiReady || busy || dirty || !agentTask} onClick={() => startAgent()}>Run agent</button>{agentRunning && <button className="secondary-button" onClick={() => stopper.current?.abort()}>Stop</button>}{dirty && <span>Save the file first</span>}</div>
+            </> : <p className="ai-note">No open task. Add tasks in the project, or use Ask the AI above.</p>}
+            {agentLog.length > 0 && <ol className="agent-log" aria-label="Agent log">{agentLog.map((line, index) => <li key={index}>{line}</li>)}</ol>}
+          </section>
           {proposal && <section className="plan-card ai-proposal">
             <h2>Proposal: nothing changes until you apply it</h2>
             {proposal.explanation && <p className="ai-note">{proposal.explanation}</p>}
@@ -184,6 +234,12 @@ export default function CodeScreen({ project, onSetRoot, onClose }: { project: M
             <h2>Last AI change</h2>
             <p className="ai-note">{applied.files.map((file) => file.path).join(", ")}{applied.commit ? ` · to go back later: git checkout ${applied.commit.slice(0, 7)} -- <file>` : ""}</p>
             <button className="secondary-button" disabled={busy} onClick={undoChanges}>Undo this change</button>
+            {agentUsed && <div className="agent-followup">
+              <p className="ai-note">Test it yourself. If it works, mark the task done. If not, paste the error or describe what failed.</p>
+              <button className="primary-button" disabled={busy} onClick={markDone}>Mark task done</button>
+              <textarea aria-label="Problem report" rows={3} maxLength={4000} value={report} onChange={(event) => setReport(event.target.value)} placeholder="Paste the error message or describe what went wrong..."/>
+              <button className="secondary-button" disabled={!aiReady || busy || !report.trim()} onClick={() => startAgent(report.trim())}>Fix with the agent</button>
+            </div>}
           </section>}
         </div>
       </div>}

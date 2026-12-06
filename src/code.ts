@@ -4,6 +4,7 @@ import type { ManagedProject } from "./ProjectsPage";
 export type TreeEntry = { path: string; type: "file" | "dir" };
 export type CodeChange = { path: string; content: string };
 export type CodeProposal = { explanation: string; changes: CodeChange[] };
+export type Reviewed = { path: string; before: string | null; after: string };
 
 const MAX_FILES = 10;
 const MAX_CONTEXT_CHARS = 100_000;
@@ -60,4 +61,19 @@ export function parseCodeReply(reply: string): CodeProposal | null {
   }
   if (!changes.length) return null;
   return { explanation: reply.slice(0, Math.max(first, 0)).trim().slice(0, 1500), changes: changes.slice(0, MAX_FILES) };
+}
+
+/**
+ * Splits proposed changes into those safe to show and those to ignore.
+ * A file the AI was not shown must never be overwritten blindly.
+ */
+export async function reviewChanges(changes: CodeChange[], known: Map<string, string>, exists: (path: string) => Promise<boolean>): Promise<{ changes: Reviewed[]; ignored: string[] }> {
+  const reviewed: Reviewed[] = [];
+  const ignored: string[] = [];
+  for (const change of changes) {
+    if (known.has(change.path)) reviewed.push({ path: change.path, before: known.get(change.path) ?? "", after: change.content });
+    else if (await exists(change.path)) ignored.push(change.path);
+    else reviewed.push({ path: change.path, before: null, after: change.content });
+  }
+  return { changes: reviewed.filter((change) => change.before !== change.after), ignored };
 }

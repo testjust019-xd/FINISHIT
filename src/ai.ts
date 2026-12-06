@@ -24,8 +24,8 @@ export function buildActionMessages(project: ManagedProject, history: ChatMessag
   return [...buildChatMessages(project, history), { role: "user", content: `Propose only the changes needed for this request: ${request}\n\n${FORMAT}` }];
 }
 
-export async function askAi(messages: { role: string; content: string }[]): Promise<string> {
-  const response = await fetch("/api/ai/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ messages }) });
+export async function askAi(messages: { role: string; content: string }[], signal?: AbortSignal): Promise<string> {
+  const response = await fetch("/api/ai/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ messages }), signal });
   const data = await response.json().catch(() => ({})) as { reply?: string; error?: string };
   if (!response.ok || !data.reply) throw new Error(data.error || "The AI is not available here. Manual mode still works.");
   return data.reply;

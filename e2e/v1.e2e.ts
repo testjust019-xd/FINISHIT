@@ -144,3 +144,30 @@ test("edits code, lets the AI propose changes, applies them with a snapshot and 
   await expect(code.getByRole("status")).toHaveText("Restored.");
   expect(readFileSync(path.join(dir, "src", "app.js"), "utf8")).toBe("console.log(\"hi\");\n");
 });
+
+test("runs the agent on a task, applies its change and marks the task done only on request", async ({ page }) => {
+  const dir = mkdtempSync(path.join(tmpdir(), "finishit-agent-"));
+  mkdirSync(path.join(dir, "src"));
+  writeFileSync(path.join(dir, "src", "app.js"), "console.log(\"hi\");\n");
+  await createProject(page, "Ghost");
+  await page.getByLabel("New task").fill("Add a greeting");
+  await page.getByRole("button", { name: "Add task" }).click();
+  await page.getByRole("button", { name: "Open code" }).click();
+  const code = page.getByRole("dialog", { name: /Code of/ });
+  await code.getByLabel("Project folder path").fill(dir);
+  await code.getByRole("button", { name: "Open folder" }).click();
+  await expect(code.getByRole("button", { name: "app.js" })).toBeVisible();
+  await code.getByRole("button", { name: "Initialize Git" }).click();
+  await code.getByLabel("Agent task").selectOption({ label: "Add a greeting" });
+  await code.getByRole("button", { name: "Run agent" }).click();
+  await expect(code.getByLabel("Agent log")).toContainText("read src/app.js");
+  await expect(code.locator(".diff").first()).toContainText("agent hello");
+  expect(readFileSync(path.join(dir, "src", "app.js"), "utf8")).toBe("console.log(\"hi\");\n");
+  await code.getByRole("button", { name: "Apply selected" }).click();
+  await expect(code.getByRole("status")).toContainText("Snapshot");
+  expect(readFileSync(path.join(dir, "src", "app.js"), "utf8")).toContain("agent hello");
+  const done = () => page.evaluate(() => JSON.parse(localStorage.getItem("finishit.projects.v1") || "[]")[0].tasks[0].done);
+  expect(await done()).toBe(false);
+  await code.getByRole("button", { name: "Mark task done" }).click();
+  expect(await done()).toBe(true);
+});

@@ -16,6 +16,8 @@ createServer((request, response) => {
   request.on("data", (chunk) => { body += chunk; });
   request.on("end", () => {
     const last = body ? JSON.parse(body).messages.at(-1).content : "";
+    if (last.startsWith("Task:")) { response.setHeader("Content-Type", "application/json"); response.end(JSON.stringify({ choices: [{ message: { content: "=== READ: src/app.js ===" } }] })); return; }
+    if (last.startsWith("Requested files:")) { response.setHeader("Content-Type", "application/json"); response.end(JSON.stringify({ choices: [{ message: { content: "I added a greeting after reading the file.\n\n=== FILE: src/app.js ===\nconsole.log(\"agent hello\");\n=== END FILE ===" } }] })); return; }
     if (last.startsWith("Add a greeting")) { response.setHeader("Content-Type", "application/json"); response.end(JSON.stringify({ choices: [{ message: { content: code } }] })); return; }
     const operations = last.startsWith("Propose only") ? change : last.startsWith("Now propose") ? plan : null;
     response.setHeader("Content-Type", "application/json");
