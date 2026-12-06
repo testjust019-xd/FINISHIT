@@ -14,7 +14,6 @@ export default function AiPanel({ project, onUpdate }: { project: ManagedProject
   const [proposal, setProposal] = useState<Proposal | null>(null);
   const [selection, setSelection] = useState<string[]>([]);
   const chat = project.chat ?? [];
-  const locked = Boolean(project.lockedAt);
 
   useEffect(() => {
     fetch("/api/ai/status").then((response) => response.json()).then((data: { configured?: boolean }) => setConfigured(Boolean(data.configured))).catch(() => setConfigured(false));
