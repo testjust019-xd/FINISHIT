@@ -1,3 +1,7 @@
+import { execFileSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync, existsSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 
 async function createProject(page: Page, name: string) {
@@ -105,4 +109,38 @@ test("discusses with the AI, applies only accepted changes and shows the plan", 
   await page.getByRole("button", { name: "Close", exact: true }).last().click();
   await openPage(page, "Calendar");
   await expect(page.locator(".calendar-panel").first()).toBeVisible();
+});
+
+test("edits code, lets the AI propose changes, applies them with a snapshot and undoes", async ({ page }) => {
+  const dir = mkdtempSync(path.join(tmpdir(), "finishit-e2e-"));
+  mkdirSync(path.join(dir, "src"));
+  writeFileSync(path.join(dir, "src", "app.js"), "console.log(\"hi\");\n");
+  writeFileSync(path.join(dir, ".env"), "SECRET=1\n");
+  await createProject(page, "Ghost");
+  await page.getByRole("button", { name: "Open code" }).click();
+  const code = page.getByRole("dialog", { name: /Code of/ });
+  await code.getByLabel("Project folder path").fill(dir);
+  await code.getByRole("button", { name: "Open folder" }).click();
+  await expect(code.getByRole("button", { name: "app.js" })).toBeVisible();
+  await expect(code.getByRole("button", { name: ".env" })).toHaveCount(0);
+
+  await code.getByRole("button", { name: "app.js" }).click();
+  await expect(code.getByLabel("File editor")).toHaveValue("console.log(\"hi\");\n");
+  await code.getByLabel("Code request").fill("Add a greeting");
+  await code.getByRole("button", { name: "Propose code changes" }).click();
+  await expect(code.locator(".diff").first()).toContainText("hello world");
+  expect(readFileSync(path.join(dir, "src", "app.js"), "utf8")).toBe("console.log(\"hi\");\n");
+  await expect(code.getByRole("button", { name: "Apply selected" })).toBeDisabled();
+
+  await code.getByRole("button", { name: "Initialize Git" }).click();
+  await code.getByLabel("Apply docs.md").uncheck();
+  await code.getByRole("button", { name: "Apply selected" }).click();
+  await expect(code.getByRole("status")).toContainText("Snapshot");
+  expect(readFileSync(path.join(dir, "src", "app.js"), "utf8")).toContain("hello world");
+  expect(existsSync(path.join(dir, "docs.md"))).toBe(false);
+  expect(execFileSync("git", ["-C", dir, "log", "--format=%s"], { encoding: "utf8" })).toContain("FINISHIT: snapshot before AI change");
+
+  await code.getByRole("button", { name: "Undo this change" }).click();
+  await expect(code.getByRole("status")).toHaveText("Restored.");
+  expect(readFileSync(path.join(dir, "src", "app.js"), "utf8")).toBe("console.log(\"hi\");\n");
 });

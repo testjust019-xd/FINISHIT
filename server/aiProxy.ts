@@ -3,7 +3,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 
 export type AiConfig = { baseUrl?: string; key?: string; model?: string };
 
-const MAX_BODY = 200_000;
+const MAX_BODY = 400_000;
 
 function send(response: ServerResponse, status: number, data: unknown) {
   response.statusCode = status;

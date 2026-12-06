@@ -8,6 +8,7 @@ const plan = [
   { type: "add_task", ref: "N2", title: "Build menu", after: "N1" },
   { type: "add_report", title: "Dark theme", kind: "idea" },
 ];
+const code = "I added a greeting.\n\n=== FILE: src/app.js ===\nconsole.log(\"hello world\");\n=== END FILE ===\n\n=== FILE: docs.md ===\n# Docs\n=== END FILE ===";
 const change = [{ type: "add_milestone", title: "Beta release", dueDate: "2099-01-20" }];
 
 createServer((request, response) => {
@@ -15,6 +16,7 @@ createServer((request, response) => {
   request.on("data", (chunk) => { body += chunk; });
   request.on("end", () => {
     const last = body ? JSON.parse(body).messages.at(-1).content : "";
+    if (last.startsWith("Add a greeting")) { response.setHeader("Content-Type", "application/json"); response.end(JSON.stringify({ choices: [{ message: { content: code } }] })); return; }
     const operations = last.startsWith("Propose only") ? change : last.startsWith("Now propose") ? plan : null;
     response.setHeader("Content-Type", "application/json");
     response.end(JSON.stringify({ choices: [{ message: { content: operations ? JSON.stringify({ operations }) : "Who is it for?" } }] }));
