@@ -72,6 +72,25 @@ export async function runAgent(options: AgentOptions): Promise<AgentResult> {
     messages.push({ role: "assistant", content: reply });
 
     const proposal = parseCodeReply(reply);
+    if (proposal && step < AGENT_LIMITS.steps) {
+      // A file that already exists must be read before it is rewritten: read it for the model and ask again.
+      const blocks: string[] = [];
+      for (const change of proposal.changes) {
+        if (read.has(change.path) || read.size >= AGENT_LIMITS.reads) continue;
+        try {
+          const content = await readFile(change.path);
+          if (readChars + content.length > AGENT_LIMITS.readChars || sizeOf(messages) + content.length > AGENT_LIMITS.contextChars) continue;
+          readChars += content.length;
+          read.set(change.path, content);
+          blocks.push(`--- ${change.path} ---\n${content}`);
+        } catch { /* a new file: nothing to read */ }
+      }
+      if (blocks.length) {
+        onLog?.(`Step ${step}: the agent tried to rewrite files it had not read; read ${blocks.length} of them for it.`);
+        messages.push({ role: "user", content: `Requested files:\nYou proposed changes to existing files you had not read. Their current content is below. Send your complete answer again, based on it.\n\n${blocks.join("\n\n")}` });
+        continue;
+      }
+    }
     if (proposal) {
       onLog?.(`Step ${step}: proposed ${proposal.changes.length} file(s) to review.`);
       return outcome(proposal, proposal.explanation, step);

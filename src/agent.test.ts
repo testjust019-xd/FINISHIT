@@ -19,6 +19,16 @@ describe("agent loop", () => {
     expect(ai.seen[1].startsWith("Requested files:")).toBe(true);
   });
 
+  it("reads an existing file the model tried to overwrite blindly, then accepts the second answer", async () => {
+    const blind = "=== FILE: src/app.js ===\nlet a = 9;\n=== END FILE ===";
+    const ai = script([blind, "Done.\n\n=== FILE: src/app.js ===\nlet a = 2;\n=== END FILE ==="]);
+    const result = await runAgent({ project, tree, task: "bump", ask: ai.ask, read: reader });
+    expect(result.steps).toBe(2);
+    expect(result.read.has("src/app.js")).toBe(true);
+    expect(ai.seen[1].includes("let a = 1;")).toBe(true);
+    expect(result.proposal?.changes[0].content).toBe("let a = 2;\n");
+  });
+
   it("reports unsafe and missing files without reading them", async () => {
     const ai = script(["=== READ: .env ===\n=== READ: nope.js ===", "I cannot continue."]);
     const result = await runAgent({ project, tree, task: "x", ask: ai.ask, read: reader });
