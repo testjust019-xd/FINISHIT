@@ -39,7 +39,7 @@ function isProject(value: unknown): boolean {
     && isOptional(value.archived, (archived) => typeof archived === "boolean")
     && isOptional(value.tasks, (tasks) => Array.isArray(tasks) && tasks.every(isTask))
     && isOptional(value.milestones, (milestones) => Array.isArray(milestones) && milestones.every(isMilestone))
-    && ["notes", "plan", "lockedAt", "publishedAt"].every((key) => isOptional(value[key], (text) => typeof text === "string"))
+    && ["notes", "plan", "criteria", "lockedAt", "publishedAt"].every((key) => isOptional(value[key], (text) => typeof text === "string"))
     && isOptional(value.reports, (reports) => Array.isArray(reports) && reports.every(isReport))
     && isOptional(value.chat, (chat) => Array.isArray(chat) && chat.every(isChatMessage));
 }

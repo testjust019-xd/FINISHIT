@@ -76,7 +76,7 @@ test("core screens request nothing outside the local server", async ({ page, bas
   expect(external).toEqual([]);
 });
 
-test("discusses with the AI and adds only what is accepted", async ({ page }) => {
+test("discusses with the AI, applies only accepted changes and shows the plan", async ({ page }) => {
   await createProject(page, "Ghost");
   await page.getByLabel("Message to the AI").fill("I want a bot");
   await page.getByRole("button", { name: "Send", exact: true }).click();
@@ -84,9 +84,25 @@ test("discusses with the AI and adds only what is accepted", async ({ page }) =>
   await page.getByRole("button", { name: "Generate plan" }).click();
   await expect(page.locator(".ai-proposal")).toContainText("Build login");
   await expect(page.locator(".managed-task-detailed")).toHaveCount(0);
-  await page.getByLabel("Later: Dark theme").uncheck();
-  await page.getByRole("button", { name: "Add selected" }).click();
-  await expect(page.locator(".managed-task-detailed")).toContainText("Build login");
+  await page.getByLabel("Record idea: Dark theme").uncheck();
+  await page.getByRole("button", { name: "Apply selected" }).click();
+  await expect(page.locator(".managed-task-detailed")).toHaveCount(2);
   await expect(page.getByLabel("V1 plan")).toHaveValue("Login works");
   await expect(page.getByText("V2 list")).toHaveCount(0);
+
+  await page.getByLabel("Message to the AI").fill("Add a beta milestone");
+  await page.getByRole("button", { name: "Propose changes" }).click();
+  await page.getByRole("button", { name: "Apply selected" }).click();
+
+  await page.getByRole("button", { name: "Open plan" }).click();
+  const plan = page.getByRole("dialog");
+  await expect(plan.locator(".plan-next")).toContainText("Build login");
+  await expect(plan).toContainText("Blocked by Build login");
+  await expect(plan).toContainText("Beta release");
+  await page.getByRole("button", { name: "Close plan" }).click();
+  await expect(plan).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Close", exact: true }).last().click();
+  await openPage(page, "Calendar");
+  await expect(page.locator(".calendar-panel").first()).toBeVisible();
 });

@@ -38,6 +38,8 @@ export default function V1Panel({ project, onChange }: { project: ManagedProject
     <label>Discussion notes<textarea rows={4} value={project.notes ?? ""} onChange={(event) => onChange({ ...project, notes: event.target.value })} placeholder="The idea, questions, decisions..."/></label>
     <label>V1 plan<textarea rows={5} readOnly={locked} value={project.plan ?? ""} onChange={(event) => onChange({ ...project, plan: event.target.value })} placeholder="What must work for V1 to ship?"/></label>
 
+    <label>Success criteria (one per line)<textarea rows={3} readOnly={locked} value={project.criteria ?? ""} onChange={(event) => onChange({ ...project, criteria: event.target.value })} placeholder="How do you know it works?"/></label>
+
     <div className={project.publishedAt || (locked && !remaining.length) ? "v1-status is-ready" : "v1-status"} role="status">
       {project.publishedAt ? <><b>V1 published</b><span>Marked on {new Date(project.publishedAt).toLocaleDateString()}. Next ideas belong to V2.</span></>
         : locked && !remaining.length ? <><b>V1 ready to publish</b><span>All tasks are done and no blocker is open. Publish it, then mark it here.</span><button className="primary-button" onClick={() => onChange(publishV1(project, globalBlockers))}>Mark V1 as published</button></>

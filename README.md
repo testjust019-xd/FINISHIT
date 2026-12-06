@@ -52,7 +52,7 @@ These are product areas, not a claim that every feature is implemented or commit
 
 ## Status
 
-The initial localhost UI foundation is implemented: responsive navigation, a global overview, project creation with browser-local persistence, and a Build Control issue queue. This is an early development build, not a stable release. A calendar shows task due dates and project milestones. Projects can hold discussion notes, a lockable V1 plan and a V2 list. V2 adds an optional AI discussion through a local OpenAI-compatible service (see docs/DEVELOPMENT.md). Coding agents and reminders are planned later. See ROADMAP.md for verified progress.
+The initial localhost UI foundation is implemented: responsive navigation, a global overview, project creation with browser-local persistence, and a Build Control issue queue. This is an early development build, not a stable release. A calendar shows task due dates and project milestones. Projects can hold discussion notes, a lockable V1 plan and a V2 list. V2 adds an optional AI discussion through a local OpenAI-compatible service (see docs/DEVELOPMENT.md). V3 adds a full-screen Plan view and AI changes that you validate. A coding space and reminders are planned later. See ROADMAP.md for verified progress.
 
 ## Skill
 

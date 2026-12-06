@@ -1,5 +1,6 @@
 import { useMemo, useState, type Dispatch, type FormEvent, type SetStateAction } from "react";
 import AiPanel from "./AiPanel";
+import PlanScreen from "./PlanScreen";
 import type { ChatMessage } from "./ai";
 import { Archive, Check, Pencil, Plus, RotateCcw, Trash2, X } from "lucide-react";
 import { getDueState, getTaskProgress, isTaskBlocked, type Milestone, type ProjectTask, type TaskPriority } from "./projectTasks";
@@ -9,7 +10,7 @@ import type { Report } from "./v1";
 import "./project-tasks.css";
 
 export type { ProjectTask } from "./projectTasks";
-export type ManagedProject = { id: string; name: string; description: string; status: string; createdAt: string; archived?: boolean; tasks?: ProjectTask[]; milestones?: Milestone[]; notes?: string; plan?: string; lockedAt?: string; publishedAt?: string; reports?: Report[]; chat?: ChatMessage[] };
+export type ManagedProject = { id: string; name: string; description: string; status: string; createdAt: string; archived?: boolean; tasks?: ProjectTask[]; milestones?: Milestone[]; notes?: string; plan?: string; lockedAt?: string; publishedAt?: string; reports?: Report[]; chat?: ChatMessage[]; criteria?: string };
 
 export default function ProjectsPage({ projects, onChange, onCreate }: { projects: ManagedProject[]; onChange: Dispatch<SetStateAction<ManagedProject[]>>; onCreate: () => void }) {
   const [query, setQuery] = useState("");
@@ -22,6 +23,7 @@ export default function ProjectsPage({ projects, onChange, onCreate }: { project
   const [taskPriority, setTaskPriority] = useState<TaskPriority>("medium");
   const [taskDueDate, setTaskDueDate] = useState("");
   const [taskDependency, setTaskDependency] = useState("");
+  const [planOpen, setPlanOpen] = useState(false);
   const selected = projects.find((project) => project.id === selectedId) ?? null;
   const selectedTasks = selected?.tasks ?? [];
   const visible = useMemo(() => projects.filter((project) => Boolean(project.archived) === showArchived && project.name.toLowerCase().includes(query.toLowerCase())), [projects, query, showArchived]);
@@ -87,8 +89,9 @@ export default function ProjectsPage({ projects, onChange, onCreate }: { project
       const done = tasks.filter((task) => task.done).length;
       return <article className="project-card managed-project-card" key={project.id}><div className="project-card-top"><span className="status-tag">{project.archived ? "Archived" : project.status}</span><span className="result-count">{done}/{tasks.length} tasks</span></div><button className="project-open" onClick={() => { setSelectedId(project.id); setEditing(false); }}><h3>{project.name}</h3><p>{project.description || "No description added yet."}</p></button><div className="task-progress"><span style={{ width: getTaskProgress(tasks) + "%" }}/></div><div className="project-card-bottom"><span>Created {new Date(project.createdAt).toLocaleDateString()}</span><button className="text-button" onClick={() => { setSelectedId(project.id); setEditing(false); }}>Manage <Pencil size={13}/></button></div></article>;
     })}</div> : <div className="panel"><div className="empty-state"><b>{query ? "No matching projects" : showArchived ? "No archived projects" : "No projects yet"}</b><p>{query ? "Try another search." : "Create a project to start organising your work."}</p>{!showArchived && <button className="text-button" onClick={onCreate}>Create a project <Plus size={14}/></button>}</div></div>}
+    {selected && planOpen && <PlanScreen project={selected} onClose={() => setPlanOpen(false)}/>}
     {selected && <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedId(null); }}><div className="modal project-detail-modal"><div className="modal-heading"><div><div className="eyebrow">PROJECT WORKSPACE</div><h2>{selected.name}</h2></div><button className="icon-button" onClick={() => setSelectedId(null)} aria-label="Close"><X size={18}/></button></div>
-      {editing ? <form onSubmit={saveProject}><label>Project name<input required maxLength={80} value={editName} onChange={(event) => setEditName(event.target.value)}/></label><label>Description<textarea rows={3} maxLength={240} value={editDescription} onChange={(event) => setEditDescription(event.target.value)}/></label><div className="modal-actions"><button type="button" className="secondary-button" onClick={() => setEditing(false)}>Cancel</button><button className="primary-button">Save changes</button></div></form> : <><p className="project-detail-description">{selected.description || "No description yet."}</p><div className="project-detail-actions"><button className="secondary-button" onClick={() => { setEditName(selected.name); setEditDescription(selected.description); setEditing(true); }}><Pencil size={13}/> Edit</button><button className="secondary-button" onClick={archiveProject}>{selected.archived ? <RotateCcw size={13}/> : <Archive size={13}/>} {selected.archived ? "Restore" : "Archive"}</button><button className="secondary-button danger-action" onClick={removeProject}><Trash2 size={13}/> Delete</button></div>
+      {editing ? <form onSubmit={saveProject}><label>Project name<input required maxLength={80} value={editName} onChange={(event) => setEditName(event.target.value)}/></label><label>Description<textarea rows={3} maxLength={240} value={editDescription} onChange={(event) => setEditDescription(event.target.value)}/></label><div className="modal-actions"><button type="button" className="secondary-button" onClick={() => setEditing(false)}>Cancel</button><button className="primary-button">Save changes</button></div></form> : <><p className="project-detail-description">{selected.description || "No description yet."}</p><div className="project-detail-actions"><button className="primary-button open-plan" onClick={() => setPlanOpen(true)}>Open plan</button><button className="secondary-button" onClick={() => { setEditName(selected.name); setEditDescription(selected.description); setEditing(true); }}><Pencil size={13}/> Edit</button><button className="secondary-button" onClick={archiveProject}>{selected.archived ? <RotateCcw size={13}/> : <Archive size={13}/>} {selected.archived ? "Restore" : "Archive"}</button><button className="secondary-button danger-action" onClick={removeProject}><Trash2 size={13}/> Delete</button></div>
         <AiPanel key={"ai" + selected.id} project={selected} onUpdate={(change) => onChange((current) => current.map((project) => project.id === selected.id ? change(project) : project))}/>
         <V1Panel key={"v1" + selected.id} project={selected} onChange={(next) => onChange(projects.map((project) => project.id === next.id ? next : project))}/>
         <Milestones key={selected.id} milestones={selected.milestones ?? []} onChange={(milestones) => onChange(projects.map((project) => project.id === selected.id ? { ...project, milestones } : project))}/>
