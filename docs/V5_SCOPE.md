@@ -24,4 +24,4 @@ Pick a task and let an agent do the first pass on the code, while you stay in co
 ## Release gates
 - [x] Unit tests for the loop (read then propose, unsafe reads, step limit, stop) and for change review.
 - [x] End-to-end test: run the agent, review, apply, mark done.
-- [ ] Real test with FreeLLMAPI on the user's device.
+- [x] Real test with FreeLLMAPI on the user's device (confirmed 2026-12-07).
